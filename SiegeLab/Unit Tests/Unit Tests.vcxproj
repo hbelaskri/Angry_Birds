@@ -101,6 +101,7 @@
     <ClInclude Include="pch.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Audio_Test.cpp" />
     <ClCompile Include="GameState_Test.cpp" />
     <ClCompile Include="test.cpp" />
     <ClCompile Include="pch.cpp">

@@ -4,7 +4,8 @@
 #include "Game.h"
 
 #include "raylib.h"
-
+#include "SoundBank.h"
+#include "GameController.h"
 void Game::Run()
 {
 	// Tell the window to use vsync and work on high DPI displays
@@ -12,6 +13,15 @@ void Game::Run()
 
 	// Create the window and OpenGL context
 	InitWindow(800, 600, "Hello Raylib");
+
+	InitAudioDevice();
+
+	SoundBank sounds;
+	sounds.Load();
+
+	FSM::GameController controller;
+	controller.SetSoundBank(&sounds);
+	controller.Start();
 
 	// game loop
 	while (!WindowShouldClose())		// run the loop until the user presses ESCAPE or presses the Close button on the window
@@ -28,6 +38,9 @@ void Game::Run()
 		// end the frame and get ready for the next one  (display frame, poll input, etc...)
 		EndDrawing();
 	}
+
+	sounds.Unload();
+	CloseAudioDevice();
 
 	// destroy the window and cleanup the OpenGL context
 	CloseWindow();

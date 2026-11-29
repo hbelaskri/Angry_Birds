@@ -6,6 +6,7 @@
 #include "StartState.h"
 #include "PlayingState.h"
 #include "GameOverState.h"
+#include "IAudioCommands.h"
 
 namespace FSM
 {
@@ -28,6 +29,7 @@ namespace FSM
 			void OnShotFired();
 
 			void HandleRestart();
+			void SetSoundBank(IAudioCommands* _sounds);
 
 		private:
 			StartState       m_start_state;
@@ -45,6 +47,7 @@ namespace FSM
 
 			static constexpr double kMinRestTime = 1.0;
 			static constexpr double kMaxSettlingTime = 5.0;
+			IAudioCommands* m_sounds = nullptr;
 	};
 
 }

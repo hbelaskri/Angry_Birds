@@ -84,6 +84,11 @@ void FSM::GameController::OnShotFired()
 	}
 
 	--m_remaining_rounds;
+
+	if (m_sounds != nullptr)
+	{
+		m_sounds->PlayShot();
+	}
 }
 void FSM::GameController::HandleRestart()
 {
@@ -95,4 +100,10 @@ void FSM::GameController::HandleRestart()
 	m_settling_time = 0.0;
 
 	m_state_machine.ChangeState(&m_start_state);
+}
+
+void FSM::GameController::SetSoundBank(IAudioCommands* _sounds)
+{
+	m_sounds = _sounds;
+	m_game_over_state.SetSoundBank(_sounds);
 }
