@@ -63,15 +63,22 @@ TEST(GameState, GS01_StartToPlaying)
     FSM::GameController controller;
     controller.Start();
 
-    FSM::IGameState* initial_state = controller.GetCurrentState();
+    ASSERT_NE(dynamic_cast<FSM::StartState*>(
+        controller.GetCurrentState()), nullptr);
 
-    ASSERT_NE(initial_state, nullptr);
+    controller.OnShotFired();
+
+    EXPECT_NE(dynamic_cast<FSM::StartState*>(
+        controller.GetCurrentState()), nullptr);
+    EXPECT_EQ(controller.GetRemainingRounds(), 3);
 
     controller.HandleEnter();
 
-    EXPECT_NE(controller.GetCurrentState(), initial_state);
+    EXPECT_NE(dynamic_cast<FSM::PlayingState*>(
+        controller.GetCurrentState()), nullptr);
+    EXPECT_EQ(controller.GetRemainingRounds(), 3);
+    EXPECT_EQ(controller.GetRemainingCages(), 1);
 }
-
 TEST(GameState, GS02_WinShowsGameOver)
 {
     FSM::GameController controller;
@@ -100,26 +107,21 @@ TEST(GameState, GS03_LoseWaitsForSettling)
     FSM::GameController controller;
     controller.Start();
     controller.HandleEnter();
-
     controller.OnShotFired();
     controller.OnShotFired();
     controller.OnShotFired();
-
     ASSERT_EQ(controller.GetRemainingRounds(), 0);
 
     controller.UpdateSettling(2.0, true, false);
     ASSERT_NE(dynamic_cast<FSM::PlayingState*>(
         controller.GetCurrentState()), nullptr);
-
     controller.UpdateSettling(0.5, false, true);
     ASSERT_NE(dynamic_cast<FSM::PlayingState*>(
         controller.GetCurrentState()), nullptr);
 
     controller.UpdateSettling(1.0, false, true);
-
     auto* state = dynamic_cast<FSM::GameOverState*>(
         controller.GetCurrentState());
-
     ASSERT_NE(state, nullptr);
     EXPECT_EQ(state->GetResult(), FSM::GameResult::kLose);
 }
