@@ -1,47 +1,40 @@
 #include "pch.h"
 #include "framework.h"
-
 #include "Game.h"
-
 #include "raylib.h"
 #include "SoundBank.h"
 #include "GameController.h"
+#include "scene_renderer.h"
+
 void Game::Run()
 {
-	// Tell the window to use vsync and work on high DPI displays
-	SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
+    SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
+    InitWindow(800, 600, "Hello Raylib");
+    InitAudioDevice();
 
-	// Create the window and OpenGL context
-	InitWindow(800, 600, "Hello Raylib");
+    SoundBank sounds;
+    sounds.Load();
 
-	InitAudioDevice();
+    FSM::GameController controller;
+    controller.SetSoundBank(&sounds);
+    controller.Start();
 
-	SoundBank sounds;
-	sounds.Load();
+    SceneRenderer renderer;
+    RenderLoop(controller, renderer);
 
-	FSM::GameController controller;
-	controller.SetSoundBank(&sounds);
-	controller.Start();
+    sounds.Unload();
+    CloseAudioDevice();
+    CloseWindow();
+}
 
-	// game loop
-	while (!WindowShouldClose())		// run the loop until the user presses ESCAPE or presses the Close button on the window
-	{
-		// drawing
-		BeginDrawing();
-
-		// Setup the back buffer for drawing (clear color and depth buffers)
-		ClearBackground(BLACK);
-
-		// draw some text using the default font
-		DrawText("Hello Raylib", 200, 200, 20, WHITE);
-
-		// end the frame and get ready for the next one  (display frame, poll input, etc...)
-		EndDrawing();
-	}
-
-	sounds.Unload();
-	CloseAudioDevice();
-
-	// destroy the window and cleanup the OpenGL context
-	CloseWindow();
+void Game::RenderLoop(const FSM::GameController& _controller,
+    const SceneRenderer& _renderer)
+{
+    while (!WindowShouldClose())
+    {
+        BeginDrawing();
+        ClearBackground(RAYWHITE);
+        _renderer.DrawHUD(_controller);
+        EndDrawing();
+    }
 }
