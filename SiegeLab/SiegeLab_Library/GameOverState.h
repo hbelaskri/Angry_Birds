@@ -7,12 +7,22 @@
 
 namespace FSM
 {
+	enum class GameResult
+	{
+		kWin,
+		kLose
+	};
+
 	class GameOverState : public IGameState
 	{
 	public:
 		void OnEnter()override;
 		void OnExit()override;
+		void SetResult(GameResult _result);
+		GameResult GetResult() const;
 
+	private:
+		GameResult m_result = GameResult::kLose;
 	};
 }
 
