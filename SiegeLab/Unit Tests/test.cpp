@@ -44,7 +44,7 @@ namespace
     class FixedCamera : public ICameraController
     {
     public:
-        void     Update(const InputSnapshot&, float) override {}
+        void Update(const InputSnapshot&, float) override {}
         Camera3D GetCamera() const override
         {
             Camera3D camera = {};

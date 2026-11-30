@@ -159,13 +159,16 @@
     <ClInclude Include="Game.h" />
     <ClInclude Include="Input_Controller.h" />
     <ClInclude Include="Input_Snapshot.h" />
+    <ClInclude Include="Launcher.h" />
     <ClInclude Include="Orbit_Camera.h" />
     <ClInclude Include="pch.h" />
+    <ClInclude Include="Shot_Settings.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Camera_Manager.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="Input_Controller.cpp" />
+    <ClCompile Include="Launcher.cpp" />
     <ClCompile Include="Orbit_Camera.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
@@ -173,6 +176,7 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="Shot_Settings.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Cyclone\Cyclone.vcxproj">

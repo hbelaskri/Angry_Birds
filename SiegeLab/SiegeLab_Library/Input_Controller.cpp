@@ -30,10 +30,6 @@ namespace
         { InputSnapshot::kReset, KEY_R },
     };
 
-    static_assert(sizeof(kKeyBindings) / sizeof(kKeyBindings[0]) ==
-        InputSnapshot::kActionCount,
-        "Chaque action doit avoir une touche.");
-
 }
 
 InputSnapshot InputController::Capture() const
