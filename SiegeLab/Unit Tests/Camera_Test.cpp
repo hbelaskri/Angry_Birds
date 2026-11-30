@@ -4,6 +4,7 @@
 
 #include "Camera_Manager.h"
 #include "Input_Snapshot.h"
+#include "Launcher.h"
 #include "Orbit_Camera.h"
 
 namespace
@@ -44,7 +45,7 @@ namespace
     class FixedCamera : public ICameraController
     {
     public:
-        void Update(const InputSnapshot&, float) override {}
+        void     Update(const InputSnapshot&, float) override {}
         Camera3D GetCamera() const override
         {
             Camera3D camera = {};
@@ -54,7 +55,7 @@ namespace
         void     Reset() override {}
     };
 
-} 
+}  
 
 TEST(Camera, C01_TargetAndRadiusRemainStable)
 {
@@ -153,18 +154,24 @@ TEST(Camera, C05_MouseDragIsFrameRateIndependent)
     ExpectPosition(at_30_fps, 5.0f, 0.0f, 8.6603f);
 }
 
-/*TEST(Camera, CAM06_ManagerCanReplaceController)
+TEST(Camera, CAM06_ManagerCanReplaceController)
 {
     OrbitCamera orbit(MakeSettings({ 0.0f, 0.0f, 0.0f }, 10.0f));
     FixedCamera fixed;
     CameraManager manager;
+    Launcher launcher;
+    launcher.SetAim(20.0f, 30.0f);
 
     manager.SetActive(&orbit);
     EXPECT_NEAR(manager.GetCamera().position.z, 10.0f, kPositionTolerance);
-
     manager.SetActive(&fixed);
+
     const ::Vector3 position = manager.GetCamera().position;
+    const cyclone::Vector3 aim = launcher.GetShotSettings().direction;
     EXPECT_FLOAT_EQ(position.x, 5.0f);
     EXPECT_FLOAT_EQ(position.y, 2.0f);
     EXPECT_FLOAT_EQ(position.z, 5.0f);
-}*/
+    EXPECT_NEAR(aim.x, 0.8138f, 1e-4f);
+    EXPECT_NEAR(aim.y, 0.5f, 1e-4f);
+    EXPECT_NEAR(aim.z, 0.2962f, 1e-4f);
+}
