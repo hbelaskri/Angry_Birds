@@ -1,7 +1,8 @@
 #include "dependencies.h"
 #include "StandardProjectile.h"
+#include "Palette.h"
 
 void StandardProjectile::configurePhysics()
 {
-    configureSphere(1.0, 0.28, Tint{210, 70, 60, 255});
+    configureSphere(1.0, 0.28, Palette::standardProjectile);
 }

@@ -68,6 +68,30 @@ TEST(SceneObjects, GO06_RemovalIsDeferredAndUnregistersFirst)
     EXPECT_EQ(scene.get(id), nullptr);
 }
 
+TEST(SceneObjects, GO07_DestructorFreesRemainingEntities)
+{
+    int destroyed = 0;
+    {
+        SceneObjects scene;
+        scene.createEntity<ProbeEntity>(destroyed);
+        scene.createEntity<ProbeEntity>(destroyed);
+    }
+    EXPECT_EQ(destroyed, 2);
+}
+
+TEST(SceneObjects, GO08_FullSceneRejectsAndFreesTheExtraEntity)
+{
+    int destroyed = 0;
+    SceneObjects scene;
+
+    for (std::size_t i = 0; i < SceneObjects::capacity; ++i)
+        scene.createEntity<ProbeEntity>(destroyed);
+    const EntityId extra = scene.createEntity<ProbeEntity>(destroyed);
+    EXPECT_FALSE(extra.isValid());
+    EXPECT_EQ(destroyed, 1);
+    EXPECT_EQ(scene.size(), SceneObjects::capacity);
+}
+
 TEST(SceneObjects, ClearUnregistersEveryEntity)
 {
     RecordingRegistrar registrar;

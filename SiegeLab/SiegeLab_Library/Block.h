@@ -2,14 +2,13 @@
 
 #include "dependencies.h"
 #include "GameEntity.h"
-#include "Tint.h"
 
 struct BlockSpec
 {
     cyclone::Vector3 halfSize;
     cyclone::Vector3 center;
     cyclone::real mass;
-    Tint tint;
+    std::uint32_t color;
 };
 
 class Block : public GameEntity
@@ -26,5 +25,5 @@ protected:
 
 private:
     cyclone::CollisionBox box_{};
-    Tint tint_{};
+    std::uint32_t color_ = 0;
 };

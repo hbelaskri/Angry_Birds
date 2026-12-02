@@ -2,7 +2,6 @@
 
 #include "dependencies.h"
 #include "GameEntity.h"
-#include "Tint.h"
 
 class Projectile : public GameEntity
 {
@@ -17,9 +16,9 @@ public:
 
 protected:
     void configureSphere(cyclone::real mass, cyclone::real radius,
-        const Tint& tint);
+        std::uint32_t color);
 
 private:
     cyclone::CollisionSphere sphere_{};
-    Tint tint_{};
+    std::uint32_t color_ = 0;
 };

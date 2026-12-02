@@ -1,9 +1,10 @@
 #include "dependencies.h"
 #include "Projectile.h"
 #include "raylib.h"
+#include "rlgl.h"
 
 void Projectile::configureSphere(cyclone::real mass, cyclone::real radius,
-    const Tint& tint)
+    std::uint32_t color)
 {
     const cyclone::real moment = 0.4 * mass * radius * radius;
     cyclone::Matrix3 inertia;
@@ -13,7 +14,7 @@ void Projectile::configureSphere(cyclone::real mass, cyclone::real radius,
     sphere_.radius = radius;
     sphere_.body = &body();
     sphere_.calculateInternals();
-    tint_ = tint;
+    color_ = color;
 }
 
 void Projectile::fire(const cyclone::Vector3& origin,
@@ -35,10 +36,12 @@ void Projectile::draw() const
 {
     const ::Vector3 origin{0.0f, 0.0f, 0.0f};
     const float radius = static_cast<float>(sphere_.radius);
-    const Color color{tint_.r, tint_.g, tint_.b, tint_.a};
+    float matrix[16];
 
-    pushBodyTransform();
-    DrawSphere(origin, radius, color);
+    glTransform(matrix);
+    rlPushMatrix();
+    rlMultMatrixf(matrix);
+    DrawSphere(origin, radius, GetColor(color_));
     DrawSphereWires(origin, radius, 8, 8, BLACK);
-    popBodyTransform();
+    rlPopMatrix();
 }

@@ -60,3 +60,23 @@ TEST(Projectile, PR05_FallsAndRestsOnGround)
     EXPECT_NEAR(shot.body().getPosition().y, 0.28, 0.05);
     EXPECT_LT(shot.body().getVelocity().magnitude(), 0.2);
 }
+
+TEST(Projectile, PR06_TransformComesFromCyclone)
+{
+    StandardProjectile shot;
+    float m[16];
+
+    shot.configurePhysics();
+    shot.fire(cyclone::Vector3(1, 2, 3), cyclone::Vector3(0, 0, 0));
+    shot.body().setOrientation(
+        cyclone::Quaternion(0.70710678, 0, 0, 0.70710678));
+    shot.body().calculateDerivedData();
+    shot.glTransform(m);
+    EXPECT_NEAR(m[12], 1, 1e-4);
+    EXPECT_NEAR(m[13], 2, 1e-4);
+    EXPECT_NEAR(m[14], 3, 1e-4);
+    EXPECT_NEAR(m[0], 0, 1e-4);
+    EXPECT_NEAR(m[1], 1, 1e-4);
+    EXPECT_NEAR(m[4], -1, 1e-4);
+    EXPECT_NEAR(m[15], 1, 1e-4);
+}

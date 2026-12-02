@@ -22,14 +22,17 @@ public:
     void setId(EntityId id) { id_ = id; }
     cyclone::RigidBody& body() { return body_; }
     const cyclone::RigidBody& body() const { return body_; }
+    void glTransform(float matrix[16]) const;
 
 protected:
     void setupBody(cyclone::real mass, const cyclone::Matrix3& inertia,
         const cyclone::Vector3& position);
-    void pushBodyTransform() const;
-    void popBodyTransform() const;
 
 private:
+    static constexpr cyclone::real gravityY = -9.81;
+    static constexpr cyclone::real linearDamping = 0.98;
+    static constexpr cyclone::real angularDamping = 0.85;
+
     EntityId id_;
     cyclone::RigidBody body_{};
 };

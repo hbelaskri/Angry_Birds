@@ -1,6 +1,7 @@
 #include "dependencies.h"
 #include "Block.h"
 #include "raylib.h"
+#include "rlgl.h"
 
 void Block::configureBox(const BlockSpec& spec)
 {
@@ -11,7 +12,7 @@ void Block::configureBox(const BlockSpec& spec)
     box_.halfSize = spec.halfSize;
     box_.body = &body();
     box_.calculateInternals();
-    tint_ = spec.tint;
+    color_ = spec.color;
 }
 
 void Block::registerPhysics(IPhysicsRegistrar& registrar)
@@ -25,10 +26,12 @@ void Block::draw() const
     const float width = static_cast<float>(box_.halfSize.x * 2);
     const float height = static_cast<float>(box_.halfSize.y * 2);
     const float depth = static_cast<float>(box_.halfSize.z * 2);
-    const Color color{tint_.r, tint_.g, tint_.b, tint_.a};
+    float matrix[16];
 
-    pushBodyTransform();
-    DrawCube(origin, width, height, depth, color);
+    glTransform(matrix);
+    rlPushMatrix();
+    rlMultMatrixf(matrix);
+    DrawCube(origin, width, height, depth, GetColor(color_));
     DrawCubeWires(origin, width, height, depth, BLACK);
-    popBodyTransform();
+    rlPopMatrix();
 }

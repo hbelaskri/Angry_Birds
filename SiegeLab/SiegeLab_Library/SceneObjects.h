@@ -14,19 +14,25 @@ class SceneObjects
 public:
     static constexpr std::size_t capacity = 64;
 
+    SceneObjects() = default;
+    ~SceneObjects();
+    SceneObjects(const SceneObjects&) = delete;
+    SceneObjects& operator=(const SceneObjects&) = delete;
+
     template <typename T, typename... Args>
         requires ConcreteEntity<T, Args...>
     EntityId createEntity(Args&&... args)
     {
-        std::unique_ptr<T> entity =
-            std::make_unique<T>(std::forward<Args>(args)...);
-        GameEntity* raw = entity.get();
-        const std::optional<EntityId> id = pool_.create(std::move(entity));
+        GameEntity* entity = new T(std::forward<Args>(args)...);
+        const std::optional<EntityId> id = pool_.create(entity);
 
         if (!id)
+        {
+            delete entity;
             return EntityId{};
-        raw->setId(*id);
-        raw->configurePhysics();
+        }
+        entity->setId(*id);
+        entity->configurePhysics();
         return *id;
     }
 
@@ -42,6 +48,9 @@ public:
     std::size_t pendingRemovals() const { return pending_.size(); }
 
 private:
-    ObjectPool<std::unique_ptr<GameEntity>, capacity> pool_;
+    void destroyEntity(EntityId id);
+    void deleteAll();
+
+    ObjectPool<GameEntity*, capacity> pool_;
     std::vector<EntityId> pending_;
 };

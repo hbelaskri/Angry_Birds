@@ -57,7 +57,7 @@
     <ClInclude Include="StandardProjectile.h">
       <Filter>Fichiers d%27en-tête</Filter>
     </ClInclude>
-    <ClInclude Include="Tint.h">
+    <ClInclude Include="Palette.h">
       <Filter>Fichiers d%27en-tête</Filter>
     </ClInclude>
     <ClInclude Include="dependencies.h">

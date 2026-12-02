@@ -1,13 +1,9 @@
 #include "dependencies.h"
 #include "CubeBlock.h"
-
-CubeBlock::CubeBlock(const cyclone::Vector3& center)
-    : center_(center)
-{
-}
+#include "Palette.h"
 
 void CubeBlock::configurePhysics()
 {
-    configureBox({cyclone::Vector3(0.5, 0.5, 0.5), center_, 1.5,
-        Tint{230, 180, 70, 255}});
+    configureBox({cyclone::Vector3(0.5, 0.5, 0.5),
+        cyclone::Vector3(0, 3.5, 0), 1.5, Palette::cube});
 }

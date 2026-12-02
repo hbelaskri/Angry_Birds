@@ -1,16 +1,21 @@
 #include "dependencies.h"
 #include "SceneObjects.h"
 
+SceneObjects::~SceneObjects()
+{
+    deleteAll();
+}
+
 GameEntity* SceneObjects::get(EntityId id)
 {
-    std::unique_ptr<GameEntity>* slot = pool_.get(id);
-    return slot ? slot->get() : nullptr;
+    GameEntity** slot = pool_.get(id);
+    return slot ? *slot : nullptr;
 }
 
 const GameEntity* SceneObjects::get(EntityId id) const
 {
-    const std::unique_ptr<GameEntity>* slot = pool_.get(id);
-    return slot ? slot->get() : nullptr;
+    GameEntity* const* slot = pool_.get(id);
+    return slot ? *slot : nullptr;
 }
 
 void SceneObjects::requestRemove(EntityId id)
@@ -31,23 +36,23 @@ void SceneObjects::flushRemovals(IPhysicsRegistrar& registrar)
         if (!get(id))
             continue;
         registrar.unregisterObject(id);
-        pool_.destroy(id);
+        destroyEntity(id);
     }
 }
 
 void SceneObjects::clear(IPhysicsRegistrar& registrar)
 {
-    pool_.forEach([&registrar](EntityId id, auto&)
+    pool_.forEach([&registrar](EntityId id, GameEntity*)
     {
         registrar.unregisterObject(id);
     });
     pending_.clear();
-    pool_.clear();
+    deleteAll();
 }
 
 void SceneObjects::registerAll(IPhysicsRegistrar& registrar)
 {
-    pool_.forEach([&registrar](EntityId, auto& entity)
+    pool_.forEach([&registrar](EntityId, GameEntity* entity)
     {
         entity->registerPhysics(registrar);
     });
@@ -55,8 +60,28 @@ void SceneObjects::registerAll(IPhysicsRegistrar& registrar)
 
 void SceneObjects::drawAll() const
 {
-    pool_.forEach([](EntityId, const auto& entity)
+    pool_.forEach([](EntityId, const GameEntity* entity)
     {
         entity->draw();
     });
+}
+
+void SceneObjects::destroyEntity(EntityId id)
+{
+    GameEntity** slot = pool_.get(id);
+
+    if (!slot)
+        return;
+    GameEntity* entity = *slot;
+    pool_.destroy(id);
+    delete entity;
+}
+
+void SceneObjects::deleteAll()
+{
+    pool_.forEach([](EntityId, GameEntity* entity)
+    {
+        delete entity;
+    });
+    pool_.clear();
 }
