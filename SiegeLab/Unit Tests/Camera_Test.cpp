@@ -13,22 +13,21 @@ namespace
     constexpr float kPositionTolerance = 1e-3f;
     constexpr float kAngleTolerance = 1e-3f;
 
-    OrbitSettings MakeSettings(::Vector3 _target, float _distance)
+    OrbitSettings MakeSettings(Vector3 _target, float _distance)
     {
         OrbitSettings settings;
         settings.target = _target;
         settings.distance = _distance;
         settings.yaw = 0.0f;
         settings.pitch = 0.0f;
-        settings.min_pitch = -80.0f;
-        settings.max_pitch = 80.0f;
+        settings.pitch_limits = { -80.0f, 80.0f };
         return settings;
     }
 
     void ExpectPosition(const OrbitCamera& _camera, float _x, float _y,
         float _z)
     {
-        const ::Vector3 position = _camera.GetCamera().position;
+        const Vector3 position = _camera.GetCamera().position;
         EXPECT_NEAR(position.x, _x, kPositionTolerance);
         EXPECT_NEAR(position.y, _y, kPositionTolerance);
         EXPECT_NEAR(position.z, _z, kPositionTolerance);
@@ -49,7 +48,7 @@ namespace
         Camera3D GetCamera() const override
         {
             Camera3D camera = {};
-            camera.position = ::Vector3{ 5.0f, 2.0f, 5.0f };
+            camera.position = Vector3{ 5.0f, 2.0f, 5.0f };
             return camera;
         }
         void     Reset() override {}
@@ -76,8 +75,7 @@ TEST(Camera, C01_TargetAndRadiusRemainStable)
 TEST(Camera, C02_PitchAndZoomAreClamped)
 {
     OrbitSettings settings = MakeSettings({ 0.0f, 0.0f, 0.0f }, 10.0f);
-    settings.min_pitch = 10.0f;
-    settings.max_pitch = 80.0f;
+    settings.pitch_limits = { 10.0f, 80.0f };
     OrbitCamera camera(settings);
 
     camera.SetAngles(0.0f, -30.0f);
@@ -96,9 +94,9 @@ TEST(Camera, C03_FullTurnReturnsToSamePose)
     OrbitCamera camera(MakeSettings({ 0.0f, 0.0f, 0.0f }, 10.0f));
 
     camera.SetAngles(30.0f, 20.0f);
-    const ::Vector3 before = camera.GetCamera().position;
+    const Vector3 before = camera.GetCamera().position;
     camera.SetAngles(390.0f, 20.0f);
-    const ::Vector3 after = camera.GetCamera().position;
+    const Vector3 after = camera.GetCamera().position;
 
     EXPECT_NEAR(before.x, 4.6985f, kPositionTolerance);
     EXPECT_NEAR(before.y, 3.4202f, kPositionTolerance);
@@ -137,12 +135,12 @@ TEST(Camera, C05_MouseDragIsFrameRateIndependent)
     InputSnapshot input;
     input.orbit_drag = true;
 
-    input.mouse_delta_x = 2.0f;
+    input.mouse_delta = { 2.0f, 0.0f };
     for (int frame = 0; frame < 60; ++frame)
     {
         at_60_fps.Update(input, 1.0f / 60.0f);
     }
-    input.mouse_delta_x = 4.0f;
+    input.mouse_delta = { 4.0f, 0.0f };
     for (int frame = 0; frame < 30; ++frame)
     {
         at_30_fps.Update(input, 1.0f / 30.0f);
@@ -162,11 +160,14 @@ TEST(Camera, CAM06_ManagerCanReplaceController)
     Launcher launcher;
     launcher.SetAim(20.0f, 30.0f);
 
-    manager.SetActive(&orbit);
-    EXPECT_NEAR(manager.GetCamera().position.z, 10.0f, kPositionTolerance);
-    manager.SetActive(&fixed);
+    manager.Register(CameraManager::kOrbit, &orbit);
+    manager.Register(CameraManager::kFree, &fixed);
 
-    const ::Vector3 position = manager.GetCamera().position;
+    manager.SetActive(CameraManager::kOrbit);
+    EXPECT_NEAR(manager.GetCamera().position.z, 10.0f, kPositionTolerance);
+    manager.SetActive(CameraManager::kFree);
+
+    const Vector3 position = manager.GetCamera().position;
     const cyclone::Vector3 aim = launcher.GetShotSettings().direction;
     EXPECT_FLOAT_EQ(position.x, 5.0f);
     EXPECT_FLOAT_EQ(position.y, 2.0f);

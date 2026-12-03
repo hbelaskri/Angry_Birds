@@ -3,11 +3,13 @@
 
 #include <bitset>
 
+#include "raylib.h"
+
 struct InputSnapshot
 {
     enum Action
     {
-        kCameraLeft,
+        kCameraLeft = 0,
         kCameraRight,
         kCameraUp,
         kCameraDown,
@@ -25,12 +27,16 @@ struct InputSnapshot
         kActionCount
     };
 
-    std::bitset<kActionCount> held;     
+    float GetAxis(Action _positive, Action _negative) const
+    {
+        return (held[_positive] ? 1.0f : 0.0f) - (held[_negative] ? 1.0f : 0.0f);
+    }
+
+    std::bitset<kActionCount> held;    
     std::bitset<kActionCount> pressed;  
-    bool  orbit_drag = false;           
-    float mouse_delta_x = 0.0f;         
-    float mouse_delta_y = 0.0f;         
-    float mouse_wheel = 0.0f;          
+    bool    orbit_drag = false;        
+    Vector2 mouse_delta = { 0.0f, 0.0f };
+    float   mouse_wheel = 0.0f;       
 };
 
 #endif  

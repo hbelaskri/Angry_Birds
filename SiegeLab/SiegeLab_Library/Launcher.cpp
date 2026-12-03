@@ -5,32 +5,25 @@
 #include <algorithm>
 #include <cmath>
 
+#include "raylib.h"
+
 namespace
 {
-    constexpr float kOriginX = -8.0f;
-    constexpr float kOriginY = 1.0f;
-    constexpr float kOriginZ = 0.0f;
-    constexpr float kMinAzimuth = -30.0f;
-    constexpr float kMaxAzimuth = 30.0f;
-    constexpr float kMinElevation = 5.0f;
-    constexpr float kMaxElevation = 55.0f;
-    constexpr float kMinSpeed = 8.0f;
-    constexpr float kMaxSpeed = 22.0f;
 
+   
+    constexpr Vector3 kOrigin = { -8.0f, 1.0f, 0.0f };
+    constexpr Vector2 kAzimuthLimits = { -30.0f, 30.0f };
+    constexpr Vector2 kElevationLimits = { 5.0f, 55.0f };
+    constexpr Vector2 kSpeedLimits = { 8.0f, 22.0f };
+
+ 
     constexpr float kStartAzimuth = 0.0f;
     constexpr float kStartElevation = 30.0f;
     constexpr float kStartSpeed = 16.0f;  
-    constexpr float kAimRate = 45.0f;      
-    constexpr float kSpeedRate = 6.0f;   
+    constexpr float kAimRate = 45.0f;     
+    constexpr float kSpeedRate = 6.0f;  
 
-    constexpr float kDegreesToRadians = 3.14159265358979f / 180.0f;
-
-    float Axis(bool _positive, bool _negative)
-    {
-        return (_positive ? 1.0f : 0.0f) - (_negative ? 1.0f : 0.0f);
-    }
-
-} 
+}  
 
 Launcher::Launcher()
 {
@@ -48,7 +41,7 @@ ShotSettings Launcher::GetShotSettings() const
 {
     ShotSettings shot;
 
-    shot.origin = cyclone::Vector3(kOriginX, kOriginY, kOriginZ);
+    shot.origin = cyclone::Vector3(kOrigin.x, kOrigin.y, kOrigin.z);
     shot.direction = ComputeDirection();
     shot.speed = m_speed;
     shot.projectile_kind = m_projectile_kind;
@@ -64,13 +57,14 @@ void Launcher::Reset()
 
 void Launcher::SetAim(float _azimuth, float _elevation)
 {
-    m_azimuth = std::clamp(_azimuth, kMinAzimuth, kMaxAzimuth);
-    m_elevation = std::clamp(_elevation, kMinElevation, kMaxElevation);
+    m_azimuth = std::clamp(_azimuth, kAzimuthLimits.x, kAzimuthLimits.y);
+    m_elevation = std::clamp(_elevation, kElevationLimits.x,
+        kElevationLimits.y);
 }
 
 void Launcher::SetSpeed(float _speed)
 {
-    m_speed = std::clamp(_speed, kMinSpeed, kMaxSpeed);
+    m_speed = std::clamp(_speed, kSpeedLimits.x, kSpeedLimits.y);
 }
 
 float Launcher::GetAzimuth() const
@@ -88,25 +82,28 @@ float Launcher::GetSpeed() const
     return m_speed;
 }
 
+
 void Launcher::ApplyAimKeys(const InputSnapshot& _input, float _dt)
 {
     const float step = kAimRate * _dt;
-    const float azimuth_axis = Axis(_input.held[InputSnapshot::kAimRight],
-        _input.held[InputSnapshot::kAimLeft]);
-    const float elevation_axis = Axis(_input.held[InputSnapshot::kAimUp],
-        _input.held[InputSnapshot::kAimDown]);
+    const float azimuth_axis = _input.GetAxis(InputSnapshot::kAimRight,
+        InputSnapshot::kAimLeft);
+    const float elevation_axis = _input.GetAxis(InputSnapshot::kAimUp,
+        InputSnapshot::kAimDown);
 
     SetAim(m_azimuth + azimuth_axis * step,
         m_elevation + elevation_axis * step);
 }
 
+
 void Launcher::ApplySpeedKeys(const InputSnapshot& _input, float _dt)
 {
-    const float axis = Axis(_input.held[InputSnapshot::kSpeedUp],
-        _input.held[InputSnapshot::kSpeedDown]);
+    const float axis = _input.GetAxis(InputSnapshot::kSpeedUp,
+        InputSnapshot::kSpeedDown);
 
     SetSpeed(m_speed + axis * kSpeedRate * _dt);
 }
+
 
 void Launcher::ApplyKindKeys(const InputSnapshot& _input)
 {
@@ -120,10 +117,11 @@ void Launcher::ApplyKindKeys(const InputSnapshot& _input)
     }
 }
 
+
 cyclone::Vector3 Launcher::ComputeDirection() const
 {
-    const float azimuth = m_azimuth * kDegreesToRadians;
-    const float elevation = m_elevation * kDegreesToRadians;
+    const float azimuth = m_azimuth * DEG2RAD;
+    const float elevation = m_elevation * DEG2RAD;
     const float flat = std::cos(elevation);
 
     return cyclone::Vector3(flat * std::cos(azimuth), std::sin(elevation),
