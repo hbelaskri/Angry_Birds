@@ -53,9 +53,6 @@
     <ClCompile Include="GameStateMachine.cpp">
       <Filter>Fichiers sources</Filter>
     </ClCompile>
-    <ClCompile Include="IGameState.cpp">
-      <Filter>Fichiers sources</Filter>
-    </ClCompile>
     <ClCompile Include="StartState.cpp">
       <Filter>Fichiers sources</Filter>
     </ClCompile>

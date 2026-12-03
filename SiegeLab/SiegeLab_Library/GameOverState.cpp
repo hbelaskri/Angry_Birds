@@ -7,9 +7,7 @@ void FSM::GameOverState::OnEnter(GameController& _context)
 
 void FSM::GameOverState::Update(GameController& _context)
 {
-	_context.HandleRestart();
 }
-
 void FSM::GameOverState::OnExit(GameController& _context)
 {
 }

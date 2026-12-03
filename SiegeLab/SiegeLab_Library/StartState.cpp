@@ -8,7 +8,6 @@ void FSM::StartState::OnEnter(GameController& _context)
 
 void FSM::StartState::Update(GameController& _context)
 {
-	_context.HandleEnter();
 }
 
 void FSM::StartState::OnExit(GameController& _context)

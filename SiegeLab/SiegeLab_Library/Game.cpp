@@ -13,6 +13,15 @@ void Game::Run()
 
     while (!WindowShouldClose())
     {
+        if (IsKeyPressed(KEY_ENTER))
+            controller.HandleEnter();
+
+        if (IsKeyPressed(KEY_R) &&
+            controller.GetCurrentState() != FSM::GameState::kStart)
+            controller.HandleRestart();
+        else if (IsKeyPressed(KEY_SPACE))
+            controller.OnShotFired();
+
         controller.Update();
 
         BeginDrawing();

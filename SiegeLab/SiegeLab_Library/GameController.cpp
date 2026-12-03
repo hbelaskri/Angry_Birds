@@ -1,6 +1,5 @@
 #include "pch.h"
 #include "GameController.h"
-#include "raylib.h"
 
 FSM::GameController::GameController()
     : m_state_machine(m_start_state, m_playing_state,
@@ -20,22 +19,11 @@ void FSM::GameController::Update()
 
 void FSM::GameController::UpdatePlaying()
 {
-    if (IsKeyPressed(KEY_R))
-    {
-        HandleRestart();
-        return;
-    }
-
-    if (IsKeyPressed(KEY_SPACE))
-    {
-        OnShotFired();
-    }
 }
 
 void FSM::GameController::HandleEnter()
 {
-    if (IsKeyPressed(KEY_ENTER) &&
-        GetCurrentState() == GameState::kStart)
+    if (GetCurrentState() == GameState::kStart)
     {
         m_state_machine.ChangeState(GameState::kPlaying, *this);
     }
@@ -120,11 +108,6 @@ void FSM::GameController::OnShotFired()
 
 void FSM::GameController::HandleRestart()
 {
-    if (!IsKeyPressed(KEY_R))
-    {
-        return;
-    }
-
     m_remaining_rounds = 3;
     m_remaining_cages = 1;
     m_score = 0;
