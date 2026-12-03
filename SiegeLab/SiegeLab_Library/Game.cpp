@@ -1,34 +1,62 @@
 #include "pch.h"
-#include "framework.h"
-
 #include "Game.h"
-
+#include "GameController.h"
 #include "raylib.h"
 
 void Game::Run()
 {
-	// Tell the window to use vsync and work on high DPI displays
-	SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
+    SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
+    InitWindow(800, 600, "Siege Lab");
 
-	// Create the window and OpenGL context
-	InitWindow(800, 600, "Hello Raylib");
+    FSM::GameController controller;
+    controller.Start();
 
-	// game loop
-	while (!WindowShouldClose())		// run the loop until the user presses ESCAPE or presses the Close button on the window
-	{
-		// drawing
-		BeginDrawing();
+    while (!WindowShouldClose())
+    {
+        controller.Update();
 
-		// Setup the back buffer for drawing (clear color and depth buffers)
-		ClearBackground(BLACK);
+        BeginDrawing();
+        ClearBackground(BLACK);
+        Draw(controller);
+        EndDrawing();
+    }
 
-		// draw some text using the default font
-		DrawText("Hello Raylib", 200, 200, 20, WHITE);
+    CloseWindow();
+}
 
-		// end the frame and get ready for the next one  (display frame, poll input, etc...)
-		EndDrawing();
-	}
+void Game::Draw(const FSM::GameController& _controller) const
+{
+    switch (_controller.GetCurrentState())
+    {
+    case FSM::GameState::kStart:
+        DrawStartMenu();
+        break;
 
-	// destroy the window and cleanup the OpenGL context
-	CloseWindow();
+    case FSM::GameState::kPlaying:
+        DrawText(TextFormat("SHOTS: %d",
+            _controller.GetRemainingRounds()), 20, 20, 20, WHITE);
+        break;
+
+    case FSM::GameState::kGameOver:
+        DrawGameOverMenu(_controller);
+        break;
+
+    case FSM::GameState::kCount:
+        break;
+    }
+}
+
+void Game::DrawStartMenu() const
+{
+    DrawText("SIEGE LAB", 300, 200, 30, WHITE);
+    DrawText("Press ENTER", 300, 260, 20, WHITE);
+}
+
+void Game::DrawGameOverMenu(
+    const FSM::GameController& _controller) const
+{
+    DrawText(_controller.GetResult() == FSM::GameResult::kWin
+        ? "VICTORY!" : "DEFEAT!", 300, 200, 30, WHITE);
+
+    DrawText("R to restart", 300, 260, 20, WHITE);
 }

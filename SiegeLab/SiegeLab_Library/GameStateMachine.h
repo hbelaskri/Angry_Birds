@@ -1,24 +1,37 @@
-#pragma once
-
 #ifndef SIEGELAB_LIBRARY_GAMESTATEMACHINE_H_
 #define SIEGELAB_LIBRARY_GAMESTATEMACHINE_H_
 
+#include <array>
 #include "IGameState.h"
 
 namespace FSM
-{ 
-	class GameStateMachine
-	{
-	public:
-		void ChangeState(IGameState* _state);
-		IGameState* GetCurrentState() const;
+{
+    enum class GameState
+    {
+        kStart,
+        kPlaying,
+        kGameOver,
+        kCount
+    };
 
-	private:
-		IGameState* m_current_state = nullptr;
-		bool m_is_transitioning = false;
+    class GameStateMachine
+    {
+    public:
+        GameStateMachine(IGameState& _start,
+            IGameState& _playing,
+            IGameState& _game_over);
 
-	};
+        void ChangeState(GameState _state, GameController& _context);
+        void Update(GameController& _context);
+        GameState GetCurrentState() const;
 
+    private:
+        std::array<IGameState*, static_cast<int>(GameState::kCount)>
+            m_states;
+
+        GameState m_current_state = GameState::kCount;
+        bool m_is_transitioning = false;
+    };
 }
 
-#endif 
+#endif

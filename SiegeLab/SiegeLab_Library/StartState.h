@@ -5,14 +5,13 @@
 
 namespace FSM
 {
-
-	class StartState : public IGameState
-	{
-	public:
-		void OnEnter() override;
-		void OnExit() override;
-	};
-
-}  
+    class StartState : public IGameState
+    {
+    public:
+        void OnEnter(GameController& _context) override;
+        void Update(GameController& _context) override;
+        void OnExit(GameController& _context) override;
+    };
+}
 
 #endif
