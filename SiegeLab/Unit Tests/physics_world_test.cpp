@@ -1,6 +1,12 @@
 #include "pch.h"
+#include <array>
+#include <cstdint>
+#include <optional>
 #include "physics_world.h"
 #include "EntityId.h"
+#include "ObjectPool.h"
+#include "SceneObjects.h"
+#include "StandardProjectile.h"
 
 namespace physics_world_tests
 {
@@ -61,24 +67,26 @@ namespace physics_world_tests
 
     TEST(PhysicsWorld, RegisterBorrowsObject)
     {
-        const EntityId id{ 1, 1 };
-        cyclone::RigidBody body{};
-        cyclone::CollisionSphere sphere{};
+        ObjectPool<StandardProjectile, 1> pool{};
         physics::PhysicsWorld world;
+        const std::optional<EntityId> id = pool.create();
+        ASSERT_TRUE(id.has_value());
 
-        sphere.body = &body;
-        sphere.radius = 0.5;
+        StandardProjectile* projectile = pool.get(*id);
+        ASSERT_NE(projectile, nullptr);
+        projectile->setId(*id);
+        projectile->configurePhysics();
+        const cyclone::RigidBody* address = &projectile->body();
 
         EXPECT_EQ(world.GetRegistrationCount(), 0);
-        world.registerSphere(id, body, sphere);
+        projectile->registerPhysics(world);
         EXPECT_EQ(world.GetRegistrationCount(), 1);
-
-        world.unregisterObject(id);
+        world.unregisterObject(*id);
         EXPECT_EQ(world.GetRegistrationCount(), 0);
 
-        body.setMass(2.0);
-        EXPECT_EQ(sphere.body, &body);
-        EXPECT_DOUBLE_EQ(body.getMass(), 2.0);
+        ASSERT_NE(pool.get(*id), nullptr);
+        EXPECT_EQ(pool.get(*id), projectile);
+        EXPECT_EQ(&pool.get(*id)->body(), address);
     }
 
     TEST(PhysicsWorld, StepUsesCyclone)
@@ -147,23 +155,24 @@ namespace physics_world_tests
 
     TEST(PhysicsWorld, UnregisterBeforeDeletion)
     {
-        const EntityId id{ 1, 1 };
-        physics::PhysicsWorld world;
+        SceneObjects objects{};
         cyclone::CollisionPlane ground{};
+        physics::PhysicsWorld world;
+        const EntityId id = objects.createEntity<StandardProjectile>();
+        ASSERT_TRUE(id.isValid());
+        GameEntity* entity = objects.get(id);
+        ASSERT_NE(entity, nullptr);
+        entity->body().setPosition(0, 0.25, 0);
+        entity->body().setAcceleration(0, 0, 0);
         ConfigureGround(ground);
         world.RegisterPlane(ground);
-
-        {
-            cyclone::RigidBody body{};
-            cyclone::CollisionSphere sphere{};
-            ConfigureSphere(body, sphere,
-                { 0, 0.45, 0 }, { 0, 0, 0 }, { 0, 0, 0 });
-            world.registerSphere(id, body, sphere);
-            world.Step(1.0 / 60.0);
-            ASSERT_GE(world.GetContactCount(), 1);
-            world.unregisterObject(id);
-        }
-
+        objects.registerAll(world);
+        world.Step(1.0 / 60.0);
+        EXPECT_GE(world.GetContactCount(), 1);
+        objects.requestRemove(id);
+        EXPECT_NE(objects.get(id), nullptr);
+        objects.flushRemovals(world);
+        EXPECT_EQ(objects.get(id), nullptr);
         EXPECT_EQ(world.GetRegistrationCount(), 0);
         world.Step(1.0 / 60.0);
         EXPECT_EQ(world.GetContactCount(), 0);
@@ -173,30 +182,27 @@ namespace physics_world_tests
         cyclone::RigidBody& _body,
         cyclone::CollisionBox& _box)
     {
-        _body.setPosition(0, -2, 0);
-        _body.setOrientation(1, 0, 0, 0);
-        _body.calculateDerivedData();
+        ConfigureBody(_body,
+            { 0, -2, 0 }, { 0, 0, 0 }, { 0, 0, 0 });
 
         _box.body = &_body;
         _box.halfSize = cyclone::Vector3(0.5, 0.5, 0.5);
         _box.calculateInternals();
     }
 
-    TEST(PhysicsWorld, ContactBufferNeverOverflows)
+    void CheckDetectorCapacity()
     {
         cyclone::RigidBody body{};
         cyclone::CollisionBox box{};
         cyclone::CollisionPlane ground{};
         cyclone::Contact contacts[6]{};
         cyclone::CollisionData data{};
-
         ConfigureBox(body, box);
         ConfigureGround(ground);
         contacts[4].penetration = 12345;
         contacts[5].penetration = 67890;
         data.contactArray = contacts;
         data.reset(4);
-
         EXPECT_EQ(cyclone::CollisionDetector::boxAndHalfSpace(
             box, ground, &data), 4u);
         EXPECT_EQ(data.contactCount, 4u);
@@ -205,5 +211,30 @@ namespace physics_world_tests
             box, ground, &data), 0u);
         EXPECT_EQ(contacts[4].penetration, 12345);
         EXPECT_EQ(contacts[5].penetration, 67890);
+    }
+
+    void CheckWorldCapacity()
+    {
+        constexpr std::uint32_t kBodyCount = 26;
+        std::array<cyclone::RigidBody, kBodyCount> bodies{};
+        std::array<cyclone::CollisionSphere, kBodyCount> spheres{};
+        physics::PhysicsWorld world;
+
+        for (std::uint32_t i = 0; i < kBodyCount; ++i)
+        {
+            ConfigureSphere(bodies[i], spheres[i],
+                { i * 0.01, 10, 0 }, { 0, 0, 0 }, { 0, 0, 0 });
+            world.registerSphere({ i, 1 }, bodies[i], spheres[i]);
+        }
+
+        world.Step(1.0 / 60.0);
+        EXPECT_EQ(world.GetContactCount(), 300);
+        EXPECT_FALSE(world.IsCoverageComplete());
+    }
+
+    TEST(PhysicsWorld, ContactBufferNeverOverflows)
+    {
+        CheckDetectorCapacity();
+        CheckWorldCapacity();
     }
 }

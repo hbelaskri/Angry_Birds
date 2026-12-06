@@ -107,8 +107,7 @@ namespace physics
     }
 
     void CollisionEventGenerator::ProcessContact(
-        const ContactSnapshot& _contact,
-        std::uint64_t _step_index,
+        const ContactSnapshot& _contact, std::uint64_t _step_index,
         std::vector<CollisionEvent>& _events)
     {
         CollisionPairState& pair = GetPair(_contact);
@@ -122,8 +121,7 @@ namespace physics
                 CollisionEventType::kEnter, _contact, _step_index));
             return;
         }
-        if (!pair.active)
-            return;
+        if (!pair.active) return;
         pair.quiet_steps = _contact.closing_speed <= kQuietSpeed
             ? pair.quiet_steps + 1 : 0;
         if (pair.quiet_steps >= kQuietSteps)
@@ -173,8 +171,14 @@ namespace physics
         std::vector<CollisionEvent>& _events)
     {
         _pair.quiet_steps = 0;
-        _pair.missing_steps = _coverage_complete
-            ? _pair.missing_steps + 1 : 0;
+
+        if (!_coverage_complete)
+        {
+            _pair.missing_steps = 0;
+            return;
+        }
+
+        ++_pair.missing_steps;
 
         if (_pair.missing_steps >= kMissingSteps)
         {

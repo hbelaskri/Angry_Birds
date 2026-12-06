@@ -189,7 +189,6 @@ namespace physics
         if (_first.body->getInverseMass() == 0 &&
             _second.body->getInverseMass() == 0)
             return;
-
         if (!HasContactCapacity())
             return;
 
@@ -213,7 +212,6 @@ namespace physics
     {
         if (_object.body->getInverseMass() == 0)
             return;
-
         if (!HasContactCapacity())
             return;
 

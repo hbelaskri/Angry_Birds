@@ -37,7 +37,9 @@ namespace cyclone_patch_tests
         _body.setVelocity(0, 0, 0);
         _body.setRotation(0, 0, 0);
         _body.setAcceleration(0, 0, 0);
+        _body.setCanSleep(false);
         _body.setAwake(true);
+        _body.clearAccumulators();
         _body.calculateDerivedData();
     }
 
@@ -64,6 +66,15 @@ namespace cyclone_patch_tests
         _contact.penetration = 0.1;
     }
 
+    void ConfigureResolver(
+        cyclone::ContactResolver& _resolver,
+        ObserverData& _data)
+    {
+        _resolver.setIterations(100, 100);
+        _resolver.setPreparedContactObserver(
+            ObserveContacts, &_data);
+    }
+
     TEST(CyclonePatch, ClosingSpeedIsExposed)
     {
         cyclone::RigidBody first{}, second{};
@@ -76,7 +87,7 @@ namespace cyclone_patch_tests
         first.setVelocity(-4, 0, 0);
         ConfigureContact(contact, first, second);
 
-        resolver.setPreparedContactObserver(ObserveContacts, &data);
+        ConfigureResolver(resolver, data);
         resolver.resolveContacts(&contact, 1, 1.0 / 60.0);
 
         EXPECT_EQ(data.calls, 1);
@@ -96,7 +107,7 @@ namespace cyclone_patch_tests
         ConfigureContact(contact, first, second);
         contact.contactPoint = cyclone::Vector3(0, 1, 0);
 
-        resolver.setPreparedContactObserver(ObserveContacts, &data);
+        ConfigureResolver(resolver, data);
         resolver.resolveContacts(&contact, 1, 1.0 / 60.0);
 
         EXPECT_EQ(data.calls, 1);
@@ -114,8 +125,8 @@ namespace cyclone_patch_tests
         ConfigureBody(second);
         first.setVelocity(-4, 0, 0);
         ConfigureContact(contact, first, second);
-        resolver.setPreparedContactObserver(ObserveContacts, &data);
 
+        ConfigureResolver(resolver, data);
         resolver.resolveContacts(&contact, 1, 1.0 / 60.0);
         EXPECT_EQ(data.calls, 1);
         EXPECT_NEAR(data.closing_speed, 4.0, 0.001);

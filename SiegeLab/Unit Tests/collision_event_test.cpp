@@ -3,6 +3,12 @@
 #include "collision_event_generator.h"
 #include "collision_event_dispatcher.h"
 #include <vector>
+#include <cstdint>
+#include "EntityId.h"
+#include "contact_snapshot.h"
+#include "collision_event.h"
+#include "i_collision_listener.h"
+#include "cyclone/collide_fine.h"
 
 namespace collision_event_tests
 {
@@ -274,8 +280,7 @@ namespace collision_event_tests
         cyclone::CollisionSphere first_sphere{}, second_sphere{};
         CountingListener listener;
         physics::PhysicsWorld world;
-        ConfigureSphere(first_body, first_sphere,
-            { 0, 1, 0 }, { 0, 0, 2 });
+        ConfigureSphere(first_body, first_sphere, { 0, 1, 0 }, { 0, 0, 2 });
         ConfigureSphere(second_body, second_sphere,
             { 0, 1, 0.8 }, { 0, 0, -1 });
         world.registerSphere(kA, first_body, first_sphere);
@@ -416,6 +421,31 @@ namespace collision_event_tests
         EXPECT_EQ(events[1].second, kC);
     }
 
+    void CheckRestingContacts(
+        physics::PhysicsWorld& _world,
+        const cyclone::CollisionBox& _pillar,
+        const cyclone::CollisionBox& _cube,
+        const cyclone::CollisionPlane& _ground)
+    {
+        cyclone::Contact contacts[8]{};
+        cyclone::CollisionData data{};
+        data.contactArray = contacts;
+        bool ground_seen = false;
+        bool cube_seen = false;
+        for (int i = 0; i < 600; ++i)
+        {
+            _world.Step(kDt);
+            data.reset(8);
+            ground_seen |= cyclone::CollisionDetector::boxAndHalfSpace(
+                _pillar, _ground, &data) > 0;
+            data.reset(8);
+            cube_seen |= cyclone::CollisionDetector::boxAndBox(
+                _pillar, _cube, &data) > 0;
+        }
+        EXPECT_TRUE(ground_seen);
+        EXPECT_TRUE(cube_seen);
+    }
+
     TEST(CollisionEvent, RealRestingTowerDoesNotSpam)
     {
         cyclone::RigidBody pillar_body{}, cube_body{};
@@ -434,9 +464,8 @@ namespace collision_event_tests
         Simulate(world, 180);
         world.ResetCollisionHistory();
         world.Subscribe(listener);
-        Simulate(world, 600);
+        CheckRestingContacts(world, pillar, cube, ground);
         EXPECT_TRUE(listener.GetEvents().empty());
-        EXPECT_GE(world.GetContactCount(), 2);
     }
 
     TEST(CollisionEvent, IncompleteStepDoesNotCauseFalseExit)

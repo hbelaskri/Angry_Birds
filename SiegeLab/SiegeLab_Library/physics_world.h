@@ -10,7 +10,9 @@
 #include "contact_snapshot.h"
 #include "collision_event_generator.h"
 #include "collision_event_dispatcher.h"
+#include "i_collision_listener.h"
 #include "cyclone/contacts.h"
+#include "cyclone/collide_fine.h"
 
 namespace physics
 {
@@ -18,6 +20,11 @@ namespace physics
     {
     public:
         PhysicsWorld();
+
+        PhysicsWorld(const PhysicsWorld&) = delete;
+        PhysicsWorld& operator=(const PhysicsWorld&) = delete;
+        PhysicsWorld(PhysicsWorld&&) = delete;
+        PhysicsWorld& operator=(PhysicsWorld&&) = delete;
 
         void registerSphere(
             EntityId _id,

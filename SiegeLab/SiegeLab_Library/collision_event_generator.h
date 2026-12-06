@@ -3,6 +3,9 @@
 
 #include <cstdint>
 #include <vector>
+#include "EntityId.h"
+#include "cyclone/core.h"
+#include "contact_snapshot.h"
 #include "collision_event.h"
 #include "collision_pair_state.h"
 
