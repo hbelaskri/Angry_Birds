@@ -3,24 +3,31 @@
 
 #include <array>
 #include <vector>
+#include "EntityId.h"
+#include "IPhysicsRegistrar.h"
 #include "physics_registration.h"
 #include "cyclone/contacts.h"
 
 namespace physics
 {
-    class PhysicsWorld
+    class PhysicsWorld : public IPhysicsRegistrar
     {
     public:
         PhysicsWorld();
 
-        void RegisterSphere(cyclone::RigidBody& _body,
-            cyclone::CollisionSphere& _sphere);
+        void registerSphere(
+            EntityId _id,
+            cyclone::RigidBody& _body,
+            cyclone::CollisionSphere& _sphere) override;
 
-        void RegisterBox(cyclone::RigidBody& _body,
-            cyclone::CollisionBox& _box);
+        void registerBox(
+            EntityId _id,
+            cyclone::RigidBody& _body,
+            cyclone::CollisionBox& _box) override;
+
+        void unregisterObject(EntityId _id) override;
 
         void RegisterPlane(cyclone::CollisionPlane& _plane);
-        void UnregisterObject(const cyclone::RigidBody& _body);
         void Step(cyclone::real _dt);
         void Clear();
 
@@ -47,10 +54,12 @@ namespace physics
         void DetectObjectPairs();
         void DetectPlaneContacts();
 
-        void DetectPair(const PhysicsRegistration& _first,
+        void DetectPair(
+            const PhysicsRegistration& _first,
             const PhysicsRegistration& _second);
 
-        void DetectPlane(const PhysicsRegistration& _object,
+        void DetectPlane(
+            const PhysicsRegistration& _object,
             const cyclone::CollisionPlane& _plane);
 
         bool HasContactCapacity();

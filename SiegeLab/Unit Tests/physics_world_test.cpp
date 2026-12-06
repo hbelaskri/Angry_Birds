@@ -1,16 +1,16 @@
 #include "pch.h"
 #include "physics_world.h"
+#include "EntityId.h"
 
 namespace physics_world_tests
 {
-    void ConfigureSphere(
+    void ConfigureBody(
         cyclone::RigidBody& _body,
-        cyclone::CollisionSphere& _sphere,
         const cyclone::Vector3& _position,
         const cyclone::Vector3& _velocity,
         const cyclone::Vector3& _acceleration)
     {
-        cyclone::Matrix3 inertia;
+        cyclone::Matrix3 inertia{};
         inertia.setDiagonal(0.1, 0.1, 0.1);
 
         _body.setMass(1.0);
@@ -25,40 +25,65 @@ namespace physics_world_tests
         _body.setAwake(true);
         _body.clearAccumulators();
         _body.calculateDerivedData();
+    }
 
+    void ConfigureSphere(
+        cyclone::RigidBody& _body,
+        cyclone::CollisionSphere& _sphere,
+        const cyclone::Vector3& _position,
+        const cyclone::Vector3& _velocity,
+        const cyclone::Vector3& _acceleration)
+    {
+        ConfigureBody(_body, _position, _velocity, _acceleration);
         _sphere.body = &_body;
         _sphere.radius = 0.5;
         _sphere.calculateInternals();
     }
 
+    void ConfigureGround(cyclone::CollisionPlane& _ground)
+    {
+        _ground.direction = cyclone::Vector3(0, 1, 0);
+        _ground.offset = 0;
+    }
+
+    void CompareIntegration(
+        physics::PhysicsWorld& _world,
+        cyclone::RigidBody& _body,
+        cyclone::CollisionSphere& _sphere)
+    {
+        for (int i = 0; i < 60; ++i)
+        {
+            _world.Step(1.0 / 60.0);
+            _body.integrate(1.0 / 60.0);
+            _sphere.calculateInternals();
+        }
+    }
+
     TEST(PhysicsWorld, RegisterBorrowsObject)
     {
+        const EntityId id{ 1, 1 };
         cyclone::RigidBody body{};
         cyclone::CollisionSphere sphere{};
+        physics::PhysicsWorld world;
 
         sphere.body = &body;
         sphere.radius = 0.5;
 
-        physics::PhysicsWorld world;
-
         EXPECT_EQ(world.GetRegistrationCount(), 0);
-
-        world.RegisterSphere(body, sphere);
-
+        world.registerSphere(id, body, sphere);
         EXPECT_EQ(world.GetRegistrationCount(), 1);
 
-        world.UnregisterObject(body);
-
+        world.unregisterObject(id);
         EXPECT_EQ(world.GetRegistrationCount(), 0);
 
         body.setMass(2.0);
-
         EXPECT_EQ(sphere.body, &body);
         EXPECT_DOUBLE_EQ(body.getMass(), 2.0);
     }
 
     TEST(PhysicsWorld, StepUsesCyclone)
     {
+        const EntityId id{ 1, 1 };
         cyclone::RigidBody first_body{}, second_body{};
         cyclone::CollisionSphere first_sphere{}, second_sphere{};
         physics::PhysicsWorld world;
@@ -68,14 +93,8 @@ namespace physics_world_tests
         ConfigureSphere(second_body, second_sphere,
             { 0, 20, 0 }, { 0, 0, 0 }, { 0, -9.81, 0 });
 
-        world.RegisterSphere(first_body, first_sphere);
-
-        for (int i = 0; i < 60; ++i)
-        {
-            world.Step(1.0 / 60.0);
-            second_body.integrate(1.0 / 60.0);
-            second_sphere.calculateInternals();
-        }
+        world.registerSphere(id, first_body, first_sphere);
+        CompareIntegration(world, second_body, second_sphere);
 
         EXPECT_LT((first_body.getPosition() -
             second_body.getPosition()).magnitude(), 0.0001);
@@ -86,6 +105,7 @@ namespace physics_world_tests
 
     TEST(PhysicsWorld, RegisteredColliderIsUsed)
     {
+        const EntityId id{ 1, 1 };
         cyclone::RigidBody body{};
         cyclone::CollisionSphere sphere{};
         cyclone::CollisionPlane ground{};
@@ -93,37 +113,29 @@ namespace physics_world_tests
 
         ConfigureSphere(body, sphere,
             { 0, 0.45, 0 }, { 0, 0, 0 }, { 0, 0, 0 });
-
-        ground.direction = cyclone::Vector3(0, 1, 0);
-        ground.offset = 0;
-
-        world.RegisterSphere(body, sphere);
+        ConfigureGround(ground);
+        world.registerSphere(id, body, sphere);
         world.RegisterPlane(ground);
-
         world.Step(1.0 / 60.0);
-
         EXPECT_GE(world.GetContactCount(), 1);
 
-        world.UnregisterObject(body);
-
+        world.unregisterObject(id);
         ConfigureSphere(body, sphere,
             { 0, 0.45, 0 }, { 0, 0, 0 }, { 0, 0, 0 });
-
         world.Step(1.0 / 60.0);
-
         EXPECT_EQ(world.GetContactCount(), 0);
     }
 
     TEST(PhysicsWorld, NoDoubleIntegrationAfterMerge)
     {
+        const EntityId id{ 1, 1 };
         cyclone::RigidBody body{};
         cyclone::CollisionSphere sphere{};
         physics::PhysicsWorld world;
 
         ConfigureSphere(body, sphere,
             { 0, 10, 0 }, { 1, 0, 0 }, { 0, 0, 0 });
-
-        world.RegisterSphere(body, sphere);
+        world.registerSphere(id, body, sphere);
 
         for (int i = 0; i < 60; ++i)
         {
@@ -135,31 +147,25 @@ namespace physics_world_tests
 
     TEST(PhysicsWorld, UnregisterBeforeDeletion)
     {
+        const EntityId id{ 1, 1 };
         physics::PhysicsWorld world;
         cyclone::CollisionPlane ground{};
-
-        ground.direction = cyclone::Vector3(0, 1, 0);
-        ground.offset = 0;
+        ConfigureGround(ground);
         world.RegisterPlane(ground);
 
         {
             cyclone::RigidBody body{};
             cyclone::CollisionSphere sphere{};
-
             ConfigureSphere(body, sphere,
                 { 0, 0.45, 0 }, { 0, 0, 0 }, { 0, 0, 0 });
-
-            world.RegisterSphere(body, sphere);
+            world.registerSphere(id, body, sphere);
             world.Step(1.0 / 60.0);
-
             ASSERT_GE(world.GetContactCount(), 1);
-            world.UnregisterObject(body);
+            world.unregisterObject(id);
         }
 
         EXPECT_EQ(world.GetRegistrationCount(), 0);
-
         world.Step(1.0 / 60.0);
-
         EXPECT_EQ(world.GetContactCount(), 0);
     }
 
@@ -185,8 +191,7 @@ namespace physics_world_tests
         cyclone::CollisionData data{};
 
         ConfigureBox(body, box);
-        ground.direction = cyclone::Vector3(0, 1, 0);
-        ground.offset = 0;
+        ConfigureGround(ground);
         contacts[4].penetration = 12345;
         contacts[5].penetration = 67890;
         data.contactArray = contacts;

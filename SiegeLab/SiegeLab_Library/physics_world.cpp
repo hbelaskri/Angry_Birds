@@ -17,32 +17,45 @@ namespace physics
         m_collision_data.reset(kMaxContacts);
     }
 
-    void PhysicsWorld::RegisterSphere(
+    void PhysicsWorld::registerSphere(
+        EntityId _id,
         cyclone::RigidBody& _body,
         cyclone::CollisionSphere& _sphere)
     {
-        UnregisterObject(_body);
-
+        unregisterObject(_id);
         _sphere.body = &_body;
 
         m_registrations.push_back({
+            .id = _id,
             .body = &_body,
             .sphere = &_sphere
             });
     }
 
-    void PhysicsWorld::RegisterBox(
+    void PhysicsWorld::registerBox(
+        EntityId _id,
         cyclone::RigidBody& _body,
         cyclone::CollisionBox& _box)
     {
-        UnregisterObject(_body);
-
+        unregisterObject(_id);
         _box.body = &_body;
 
         m_registrations.push_back({
+            .id = _id,
             .body = &_body,
             .box = &_box
             });
+    }
+
+    void PhysicsWorld::unregisterObject(EntityId _id)
+    {
+        std::erase_if(m_registrations,
+            [_id](const PhysicsRegistration& _registration)
+            {
+                return _registration.id == _id;
+            });
+
+        m_collision_data.reset(kMaxContacts);
     }
 
     void PhysicsWorld::RegisterPlane(
@@ -53,18 +66,6 @@ namespace physics
         {
             m_planes.push_back(&_plane);
         }
-    }
-
-    void PhysicsWorld::UnregisterObject(
-        const cyclone::RigidBody& _body)
-    {
-        std::erase_if(m_registrations,
-            [&_body](const PhysicsRegistration& _registration)
-            {
-                return _registration.body == &_body;
-            });
-
-        m_collision_data.reset(kMaxContacts);
     }
 
     void PhysicsWorld::Step(cyclone::real _dt)
@@ -100,8 +101,7 @@ namespace physics
 
     int PhysicsWorld::GetContactCount() const
     {
-        return static_cast<int>(
-            m_collision_data.contactCount);
+        return static_cast<int>(m_collision_data.contactCount);
     }
 
     bool PhysicsWorld::IsCoverageComplete() const
@@ -154,9 +154,7 @@ namespace physics
         {
             for (int j = i + 1; j < count; ++j)
             {
-                DetectPair(
-                    m_registrations[i],
-                    m_registrations[j]);
+                DetectPair(m_registrations[i], m_registrations[j]);
             }
         }
     }
@@ -166,8 +164,7 @@ namespace physics
         for (const PhysicsRegistration& registration :
             m_registrations)
         {
-            for (const cyclone::CollisionPlane* plane :
-                m_planes)
+            for (const cyclone::CollisionPlane* plane : m_planes)
             {
                 DetectPlane(registration, *plane);
             }
@@ -216,14 +213,11 @@ namespace physics
         }
         else if (_object.box != nullptr)
         {
-            if (m_collision_data.contactsLeft < 8)
-            {
-                m_coverage_complete = false;
-                return;
-            }
-
             cyclone::CollisionDetector::boxAndHalfSpace(
                 *_object.box, _plane, &m_collision_data);
+
+            if (m_collision_data.contactsLeft == 0)
+                m_coverage_complete = false;
         }
     }
 
