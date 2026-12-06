@@ -153,19 +153,24 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="AudioFeedback.h" />
+    <ClInclude Include="CageBlock.h" />
     <ClInclude Include="collision_event.h" />
     <ClInclude Include="collision_event_dispatcher.h" />
     <ClInclude Include="collision_event_generator.h" />
     <ClInclude Include="collision_pair_state.h" />
     <ClInclude Include="contact_snapshot.h" />
+    <ClInclude Include="DamageSystem.h" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="Game.h" />
     <ClInclude Include="GameController.h" />
     <ClInclude Include="GameOverState.h" />
     <ClInclude Include="GameStateMachine.h" />
+    <ClInclude Include="IAudioCommands.h" />
     <ClInclude Include="IGameState.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="PlayingState.h" />
+    <ClInclude Include="SoundBank.h" />
     <ClInclude Include="StartState.h" />
     <ClInclude Include="i_collision_listener.h" />
     <ClInclude Include="physics_registration.h" />
@@ -185,8 +190,11 @@
     <ClInclude Include="dependencies.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="AudioFeedback.cpp" />
+    <ClCompile Include="CageBlock.cpp" />
     <ClCompile Include="collision_event_dispatcher.cpp" />
     <ClCompile Include="collision_event_generator.cpp" />
+    <ClCompile Include="DamageSystem.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="GameController.cpp" />
     <ClCompile Include="GameOverState.cpp" />
@@ -212,6 +220,7 @@
     <ClCompile Include="SceneObjects.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="SoundBank.cpp" />
     <ClCompile Include="StandardProjectile.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
