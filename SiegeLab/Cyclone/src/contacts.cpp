@@ -26,6 +26,11 @@ void Contact::setBodyData(RigidBody* one, RigidBody *two,
     Contact::friction = friction;
     Contact::restitution = restitution;
 }
+real Contact::getClosingSpeed() const
+{
+    return contactVelocity.x < 0
+        ? -contactVelocity.x : 0;
+}
 
 void Contact::matchAwakeState()
 {
@@ -545,9 +550,17 @@ void ContactResolver::setEpsilon(real velocityEpsilon,
     ContactResolver::positionEpsilon = positionEpsilon;
 }
 
-void ContactResolver::resolveContacts(Contact *contacts,
-                                      unsigned numContacts,
-                                      real duration)
+void ContactResolver::setPreparedContactObserver(
+    PreparedContactObserver _observer,
+    void* _context)
+{
+    m_observer = _observer;
+    m_observer_context = _context;
+}
+
+void ContactResolver::resolveContacts(Contact* contacts,
+    unsigned numContacts,
+    real duration)
 {
     // Make sure we have something to do.
     if (numContacts == 0) return;
@@ -555,6 +568,11 @@ void ContactResolver::resolveContacts(Contact *contacts,
 
     // Prepare the contacts for processing
     prepareContacts(contacts, numContacts, duration);
+
+    if (m_observer != nullptr)
+    {
+        m_observer(contacts, numContacts, m_observer_context);
+    }
 
     // Resolve the interpenetration problems with the contacts.
     adjustPositions(contacts, numContacts, duration);

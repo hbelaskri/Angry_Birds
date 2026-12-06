@@ -107,6 +107,8 @@ namespace cyclone {
         void setBodyData(RigidBody* one, RigidBody *two,
                          real friction, real restitution);
 
+        real getClosingSpeed() const;
+
     protected:
 
         /**
@@ -319,13 +321,20 @@ namespace cyclone {
         bool validSettings;
 
     public:
+        using PreparedContactObserver = void (*)(
+            const Contact*, unsigned, void*);
+
+        void setPreparedContactObserver(
+            PreparedContactObserver _observer,
+            void* _context);
+
         /**
          * Creates a new contact resolver with the given number of iterations
          * per resolution call, and optional epsilon values.
          */
         ContactResolver(unsigned iterations,
-            real velocityEpsilon=(real)0.01,
-            real positionEpsilon=(real)0.01);
+            real velocityEpsilon = (real)0.01,
+            real positionEpsilon = (real)0.01);
 
         /**
          * Creates a new contact resolver with the given number of iterations
@@ -418,6 +427,10 @@ namespace cyclone {
         void adjustPositions(Contact *contacts,
             unsigned numContacts,
             real duration);
+
+    private:
+         PreparedContactObserver m_observer = nullptr;
+         void* m_observer_context = nullptr;
     };
 
     /**

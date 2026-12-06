@@ -153,9 +153,17 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="collision_event.h" />
+    <ClInclude Include="collision_event_dispatcher.h" />
+    <ClInclude Include="collision_event_generator.h" />
+    <ClInclude Include="collision_pair_state.h" />
+    <ClInclude Include="contact_snapshot.h" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="Game.h" />
+    <ClInclude Include="i_collision_listener.h" />
     <ClInclude Include="pch.h" />
+    <ClInclude Include="physics_registration.h" />
+    <ClInclude Include="physics_world.h" />
     <ClInclude Include="Block.h" />
     <ClInclude Include="CubeBlock.h" />
     <ClInclude Include="EntityId.h" />
@@ -171,6 +179,8 @@
     <ClInclude Include="dependencies.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="collision_event_dispatcher.cpp" />
+    <ClCompile Include="collision_event_generator.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="Block.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
@@ -202,6 +212,8 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="physics_registration.cpp" />
+    <ClCompile Include="physics_world.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Cyclone\Cyclone.vcxproj">
