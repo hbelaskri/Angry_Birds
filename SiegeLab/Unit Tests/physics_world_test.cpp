@@ -162,4 +162,43 @@ namespace physics_world_tests
 
         EXPECT_EQ(world.GetContactCount(), 0);
     }
+
+    void ConfigureBox(
+        cyclone::RigidBody& _body,
+        cyclone::CollisionBox& _box)
+    {
+        _body.setPosition(0, -2, 0);
+        _body.setOrientation(1, 0, 0, 0);
+        _body.calculateDerivedData();
+
+        _box.body = &_body;
+        _box.halfSize = cyclone::Vector3(0.5, 0.5, 0.5);
+        _box.calculateInternals();
+    }
+
+    TEST(PhysicsWorld, ContactBufferNeverOverflows)
+    {
+        cyclone::RigidBody body{};
+        cyclone::CollisionBox box{};
+        cyclone::CollisionPlane ground{};
+        cyclone::Contact contacts[6]{};
+        cyclone::CollisionData data{};
+
+        ConfigureBox(body, box);
+        ground.direction = cyclone::Vector3(0, 1, 0);
+        ground.offset = 0;
+        contacts[4].penetration = 12345;
+        contacts[5].penetration = 67890;
+        data.contactArray = contacts;
+        data.reset(4);
+
+        EXPECT_EQ(cyclone::CollisionDetector::boxAndHalfSpace(
+            box, ground, &data), 4u);
+        EXPECT_EQ(data.contactCount, 4u);
+        EXPECT_EQ(data.contactsLeft, 0);
+        EXPECT_EQ(cyclone::CollisionDetector::boxAndHalfSpace(
+            box, ground, &data), 0u);
+        EXPECT_EQ(contacts[4].penetration, 12345);
+        EXPECT_EQ(contacts[5].penetration, 67890);
+    }
 }
