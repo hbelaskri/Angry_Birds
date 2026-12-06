@@ -109,6 +109,7 @@
     <ClInclude Include="RecordingRegistrar.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="collision_event_test.cpp" />
     <ClCompile Include="cyclone_patch_test.cpp" />
     <ClCompile Include="physics_world_test.cpp" />
     <ClCompile Include="test.cpp" />

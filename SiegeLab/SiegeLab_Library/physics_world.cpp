@@ -15,6 +15,9 @@ namespace physics
         m_collision_data.restitution = 0.0;
         m_collision_data.tolerance = 0.0;
         m_collision_data.reset(kMaxContacts);
+
+        m_resolver.setPreparedContactObserver(
+            ObservePreparedContacts, this);
     }
 
     void PhysicsWorld::registerSphere(
@@ -55,6 +58,7 @@ namespace physics
                 return _registration.id == _id;
             });
 
+        m_event_generator.RemoveEntity(_id);
         m_collision_data.reset(kMaxContacts);
     }
 
@@ -70,12 +74,14 @@ namespace physics
 
     void PhysicsWorld::Step(cyclone::real _dt)
     {
+        ++m_step_index;
+        m_snapshots.clear();
+
         IntegrateBodies(_dt);
         RefreshTransforms();
 
         m_collision_data.reset(kMaxContacts);
         m_coverage_complete = true;
-
         DetectContacts();
 
         m_resolver.resolveContacts(
@@ -84,6 +90,7 @@ namespace physics
             _dt);
 
         RefreshTransforms();
+        PublishCollisionEvents();
     }
 
     void PhysicsWorld::Clear()
@@ -92,6 +99,9 @@ namespace physics
         m_planes.clear();
         m_collision_data.reset(kMaxContacts);
         m_coverage_complete = true;
+
+        ResetCollisionHistory();
+        m_event_dispatcher.Clear();
     }
 
     int PhysicsWorld::GetRegistrationCount() const
@@ -101,7 +111,8 @@ namespace physics
 
     int PhysicsWorld::GetContactCount() const
     {
-        return static_cast<int>(m_collision_data.contactCount);
+        return static_cast<int>(
+            m_collision_data.contactCount);
     }
 
     bool PhysicsWorld::IsCoverageComplete() const
@@ -230,5 +241,97 @@ namespace physics
 
         m_coverage_complete = false;
         return false;
+    }
+
+    void PhysicsWorld::ObservePreparedContacts(
+        const cyclone::Contact* _contacts,
+        unsigned _count,
+        void* _context)
+    {
+        PhysicsWorld* world =
+            static_cast<PhysicsWorld*>(_context);
+
+        world->CaptureContacts(_contacts, _count);
+    }
+
+    void PhysicsWorld::CaptureContacts(
+        const cyclone::Contact* _contacts,
+        unsigned _count)
+    {
+        for (unsigned i = 0; i < _count; ++i)
+        {
+            const ContactSnapshot snapshot =
+                CreateSnapshot(_contacts[i]);
+
+            if ((snapshot.first.isValid() ||
+                snapshot.first == kWorldGround) &&
+                (snapshot.second.isValid() ||
+                    snapshot.second == kWorldGround))
+            {
+                m_snapshots.push_back(snapshot);
+            }
+        }
+    }
+
+    EntityId PhysicsWorld::FindEntityId(
+        const cyclone::RigidBody* _body) const
+    {
+        if (_body == nullptr)
+        {
+            return kWorldGround;
+        }
+
+        for (const PhysicsRegistration& registration :
+            m_registrations)
+        {
+            if (registration.body == _body)
+            {
+                return registration.id;
+            }
+        }
+
+        return EntityId{};
+    }
+
+    ContactSnapshot PhysicsWorld::CreateSnapshot(
+        const cyclone::Contact& _contact) const
+    {
+        return {
+            .first = FindEntityId(_contact.body[0]),
+            .second = FindEntityId(_contact.body[1]),
+            .point = _contact.contactPoint,
+            .normal = _contact.contactNormal,
+            .closing_speed = _contact.getClosingSpeed()
+        };
+    }
+
+    void PhysicsWorld::PublishCollisionEvents()
+    {
+        const std::vector<CollisionEvent> events =
+            m_event_generator.ProcessStep(
+                m_snapshots,
+                m_step_index,
+                m_coverage_complete);
+
+        m_event_dispatcher.Dispatch(events);
+    }
+
+    void PhysicsWorld::Subscribe(
+        ICollisionListener& _listener)
+    {
+        m_event_dispatcher.Subscribe(_listener);
+    }
+
+    void PhysicsWorld::Unsubscribe(
+        ICollisionListener& _listener)
+    {
+        m_event_dispatcher.Unsubscribe(_listener);
+    }
+
+    void PhysicsWorld::ResetCollisionHistory()
+    {
+        m_snapshots.clear();
+        m_event_generator.Reset();
+        m_step_index = 0;
     }
 }
