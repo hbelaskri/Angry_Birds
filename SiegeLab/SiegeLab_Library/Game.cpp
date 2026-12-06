@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "Game.h"
 #include "GameController.h"
+#include "SoundBank.h"
 #include "raylib.h"
 #include <algorithm>
 
@@ -8,8 +9,14 @@ void Game::Run()
 {
     SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
     InitWindow(800, 600, "Siege Lab");
+    InitAudioDevice();
+
+    // Les sons vivent plus longtemps que le controleur qui les utilise.
+    SoundBank sounds;
+    sounds.Load();
 
     FSM::GameController controller;
+    controller.SetSoundBank(&sounds);
     controller.Start();
 
     while (!WindowShouldClose())
@@ -23,11 +30,17 @@ void Game::Run()
         EndDrawing();
     }
 
+    controller.SetSoundBank(nullptr);
+    sounds.Unload();
+    CloseAudioDevice();
     CloseWindow();
 }
 void Game::HandleInput(FSM::GameController& _controller)
 {
-    if (IsKeyPressed(KEY_R))
+    // Une seule lecture du clavier et de la souris par image.
+    const InputSnapshot input = _controller.CaptureInput();
+
+    if (input.pressed[InputSnapshot::kReset])
     {
         _controller.HandleRestart();
         m_accumulator = 0.0;
@@ -40,10 +53,12 @@ void Game::HandleInput(FSM::GameController& _controller)
         CheckCollisionPointRec(GetMousePosition(), play_button);
 
     if (_controller.GetCurrentState() == FSM::GameState::kStart &&
-        (IsKeyPressed(KEY_ENTER) || play_clicked))
+        (input.pressed[InputSnapshot::kStart] || play_clicked))
     {
         _controller.HandleEnter();
     }
+
+    _controller.HandlePlayingInput(input, GetFrameTime());
 }
 void Game::UpdatePhysics(FSM::GameController& _controller)
 {
@@ -86,12 +101,7 @@ void Game::Draw(const FSM::GameController& _controller) const
 void Game::DrawPlaying(
     const FSM::GameController& _controller) const
 {
-    Camera3D camera{};
-    camera.position = Vector3{ 10.0f, 7.0f, 12.0f };
-    camera.target = Vector3{ 0.0f, 1.5f, 0.0f };
-    camera.up = Vector3{ 0.0f, 1.0f, 0.0f };
-    camera.fovy = 45.0f;
-    camera.projection = CAMERA_PERSPECTIVE;
+    const Camera3D camera = _controller.GetCamera();
 
     BeginMode3D(camera);
     DrawPlane(Vector3{ 0, 0, 0 }, Vector2{ 30, 30 }, DARKGRAY);
@@ -106,6 +116,17 @@ void Game::DrawPlaying(
     DrawText(TextFormat("CAGES: %d",
         _controller.GetRemainingCages()), 20, 80, 20, WHITE);
     DrawText("R to restart", 20, 110, 20, WHITE);
+
+    const Launcher& launcher = _controller.GetLauncher();
+    const bool heavy = launcher.GetShotSettings().projectile_kind ==
+        ProjectileKind::kHeavy;
+    DrawText(TextFormat("AZIMUT: %.0f  ELEVATION: %.0f  VITESSE: %.1f m/s",
+        launcher.GetAzimuth(), launcher.GetElevation(),
+        launcher.GetSpeed()), 20, 140, 20, WHITE);
+    DrawText(heavy ? "PROJECTILE: LOURD (2)" : "PROJECTILE: STANDARD (1)",
+        20, 170, 20, WHITE);
+    DrawText("Q/D Z/S viser  A/E vitesse  ESPACE tirer  clic droit camera",
+        20, 570, 18, LIGHTGRAY);
 }
 
 void Game::DrawStartMenu() const
