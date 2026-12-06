@@ -1,28 +1,165 @@
 #include "pch.h"
 #include "physics_world.h"
 
-TEST(PhysicsWorld, RegisterBorrowsObject)
+namespace physics_world_tests
 {
-	cyclone::RigidBody body{};
-	cyclone::CollisionSphere sphere{};
+    void ConfigureSphere(
+        cyclone::RigidBody& _body,
+        cyclone::CollisionSphere& _sphere,
+        const cyclone::Vector3& _position,
+        const cyclone::Vector3& _velocity,
+        const cyclone::Vector3& _acceleration)
+    {
+        cyclone::Matrix3 inertia;
+        inertia.setDiagonal(0.1, 0.1, 0.1);
 
-	sphere.body = &body;
-	sphere.radius = 0.5;
+        _body.setMass(1.0);
+        _body.setInertiaTensor(inertia);
+        _body.setPosition(_position);
+        _body.setOrientation(1, 0, 0, 0);
+        _body.setVelocity(_velocity);
+        _body.setRotation(0, 0, 0);
+        _body.setAcceleration(_acceleration);
+        _body.setDamping(1.0, 1.0);
+        _body.setCanSleep(false);
+        _body.setAwake(true);
+        _body.clearAccumulators();
+        _body.calculateDerivedData();
 
-	physics::PhysicsWorld world;
+        _sphere.body = &_body;
+        _sphere.radius = 0.5;
+        _sphere.calculateInternals();
+    }
 
-	EXPECT_EQ(world.GetRegistrationCount(), 0);
+    TEST(PhysicsWorld, RegisterBorrowsObject)
+    {
+        cyclone::RigidBody body{};
+        cyclone::CollisionSphere sphere{};
 
-	world.RegisterSphere(body, sphere);
+        sphere.body = &body;
+        sphere.radius = 0.5;
 
-	EXPECT_EQ(world.GetRegistrationCount(), 1);
+        physics::PhysicsWorld world;
 
-	world.UnregisterObject(body);
+        EXPECT_EQ(world.GetRegistrationCount(), 0);
 
-	EXPECT_EQ(world.GetRegistrationCount(), 0);
+        world.RegisterSphere(body, sphere);
 
-	body.setMass(2.0);
+        EXPECT_EQ(world.GetRegistrationCount(), 1);
 
-	EXPECT_EQ(sphere.body, &body);
-	EXPECT_DOUBLE_EQ(body.getMass(), 2.0);
+        world.UnregisterObject(body);
+
+        EXPECT_EQ(world.GetRegistrationCount(), 0);
+
+        body.setMass(2.0);
+
+        EXPECT_EQ(sphere.body, &body);
+        EXPECT_DOUBLE_EQ(body.getMass(), 2.0);
+    }
+
+    TEST(PhysicsWorld, StepUsesCyclone)
+    {
+        cyclone::RigidBody first_body{}, second_body{};
+        cyclone::CollisionSphere first_sphere{}, second_sphere{};
+        physics::PhysicsWorld world;
+
+        ConfigureSphere(first_body, first_sphere,
+            { 0, 20, 0 }, { 0, 0, 0 }, { 0, -9.81, 0 });
+        ConfigureSphere(second_body, second_sphere,
+            { 0, 20, 0 }, { 0, 0, 0 }, { 0, -9.81, 0 });
+
+        world.RegisterSphere(first_body, first_sphere);
+
+        for (int i = 0; i < 60; ++i)
+        {
+            world.Step(1.0 / 60.0);
+            second_body.integrate(1.0 / 60.0);
+            second_sphere.calculateInternals();
+        }
+
+        EXPECT_LT((first_body.getPosition() -
+            second_body.getPosition()).magnitude(), 0.0001);
+        EXPECT_LT((first_body.getVelocity() -
+            second_body.getVelocity()).magnitude(), 0.0001);
+        EXPECT_NEAR(first_body.getVelocity().y, -9.81, 0.0001);
+    }
+
+    TEST(PhysicsWorld, RegisteredColliderIsUsed)
+    {
+        cyclone::RigidBody body{};
+        cyclone::CollisionSphere sphere{};
+        cyclone::CollisionPlane ground{};
+        physics::PhysicsWorld world;
+
+        ConfigureSphere(body, sphere,
+            { 0, 0.45, 0 }, { 0, 0, 0 }, { 0, 0, 0 });
+
+        ground.direction = cyclone::Vector3(0, 1, 0);
+        ground.offset = 0;
+
+        world.RegisterSphere(body, sphere);
+        world.RegisterPlane(ground);
+
+        world.Step(1.0 / 60.0);
+
+        EXPECT_GE(world.GetContactCount(), 1);
+
+        world.UnregisterObject(body);
+
+        ConfigureSphere(body, sphere,
+            { 0, 0.45, 0 }, { 0, 0, 0 }, { 0, 0, 0 });
+
+        world.Step(1.0 / 60.0);
+
+        EXPECT_EQ(world.GetContactCount(), 0);
+    }
+
+    TEST(PhysicsWorld, NoDoubleIntegrationAfterMerge)
+    {
+        cyclone::RigidBody body{};
+        cyclone::CollisionSphere sphere{};
+        physics::PhysicsWorld world;
+
+        ConfigureSphere(body, sphere,
+            { 0, 10, 0 }, { 1, 0, 0 }, { 0, 0, 0 });
+
+        world.RegisterSphere(body, sphere);
+
+        for (int i = 0; i < 60; ++i)
+        {
+            world.Step(1.0 / 60.0);
+        }
+
+        EXPECT_NEAR(body.getPosition().x, 1.0, 0.001);
+    }
+
+    TEST(PhysicsWorld, UnregisterBeforeDeletion)
+    {
+        physics::PhysicsWorld world;
+        cyclone::CollisionPlane ground{};
+
+        ground.direction = cyclone::Vector3(0, 1, 0);
+        ground.offset = 0;
+        world.RegisterPlane(ground);
+
+        {
+            cyclone::RigidBody body{};
+            cyclone::CollisionSphere sphere{};
+
+            ConfigureSphere(body, sphere,
+                { 0, 0.45, 0 }, { 0, 0, 0 }, { 0, 0, 0 });
+
+            world.RegisterSphere(body, sphere);
+            world.Step(1.0 / 60.0);
+
+            ASSERT_GE(world.GetContactCount(), 1);
+            world.UnregisterObject(body);
+        }
+
+        EXPECT_EQ(world.GetRegistrationCount(), 0);
+
+        world.Step(1.0 / 60.0);
+
+        EXPECT_EQ(world.GetContactCount(), 0);
+    }
 }
