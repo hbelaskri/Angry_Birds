@@ -215,6 +215,23 @@
     <ClCompile Include="StandardProjectile.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClInclude Include="Camera_Controller.h" />
+    <ClInclude Include="Camera_Manager.h" />
+    <ClInclude Include="Ghost_Body.h" />
+    <ClInclude Include="Input_Controller.h" />
+    <ClInclude Include="Input_Snapshot.h" />
+    <ClInclude Include="Launcher.h" />
+    <ClInclude Include="Obstacle_Snapshot.h" />
+    <ClInclude Include="Orbit_Camera.h" />
+    <ClInclude Include="Shot_Settings.h" />
+    <ClInclude Include="Trajectory_Predictor.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Camera_Manager.cpp" />
+    <ClCompile Include="Ghost_Body.cpp" />
+    <ClCompile Include="Input_Controller.cpp" />
+    <ClCompile Include="Launcher.cpp" />
+    <ClCompile Include="Orbit_Camera.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
@@ -225,6 +242,8 @@
     <ClCompile Include="StartState.cpp" />
     <ClCompile Include="physics_registration.cpp" />
     <ClCompile Include="physics_world.cpp" />
+    <ClCompile Include="Shot_Settings.cpp" />
+    <ClCompile Include="Trajectory_Predictor.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Cyclone\Cyclone.vcxproj">

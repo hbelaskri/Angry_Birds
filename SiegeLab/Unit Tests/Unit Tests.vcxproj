@@ -21,7 +21,7 @@
   <PropertyGroup Label="Globals">
     <ProjectGuid>{cd53c06e-6e9b-4a97-a1e8-a83eaf78e770}</ProjectGuid>
     <Keyword>Win32Proj</Keyword>
-    <WindowsTargetPlatformVersion>10.0.28000.0</WindowsTargetPlatformVersion>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
     <ConfigurationType>Application</ConfigurationType>
     <PlatformToolset>v145</PlatformToolset>
     <CharacterSet>Unicode</CharacterSet>
@@ -113,7 +113,6 @@
     <ClCompile Include="collision_event_test.cpp" />
     <ClCompile Include="cyclone_patch_test.cpp" />
     <ClCompile Include="physics_world_test.cpp" />
-    <ClCompile Include="test.cpp" />
     <ClCompile Include="BlockTests.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -129,12 +128,15 @@
     <ClCompile Include="SceneObjectsTests.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="Camera_Test.cpp" />
+    <ClCompile Include="Launcher_Test.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="Trajectory_Test.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SiegeLab_Library\SiegeLab_Library.vcxproj">
