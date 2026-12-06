@@ -5,6 +5,9 @@
 #include "StartState.h"
 #include "PlayingState.h"
 #include "GameOverState.h"
+#include "SceneObjects.h"
+#include "physics_world.h"
+#include "cyclone/collide_fine.h"
 
 namespace FSM
 {
@@ -12,10 +15,13 @@ namespace FSM
     {
     public:
         GameController();
+        ~GameController();
 
         void Start();
         void Update();
         void UpdatePlaying();
+        void RebuildScene();
+        void DrawScene() const;
 
         void HandleEnter();
         void HandleRestart();
@@ -40,6 +46,10 @@ namespace FSM
         GameOverState m_game_over_state;
         GameStateMachine m_state_machine;
 
+        cyclone::CollisionPlane m_ground{};
+        SceneObjects m_scene_objects;
+        physics::PhysicsWorld m_physics_world;
+
         int m_remaining_cages = 1;
         int m_score = 0;
         int m_remaining_rounds = 3;
@@ -49,6 +59,7 @@ namespace FSM
 
         static constexpr double kMinRestTime = 1.0;
         static constexpr double kMaxSettlingTime = 5.0;
+        static constexpr double kFixedStep = 1.0 / 60.0;
     };
 }
 

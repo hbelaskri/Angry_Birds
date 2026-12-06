@@ -4,12 +4,13 @@
 
 void FSM::StartState::OnEnter(GameController& _context)
 {
+	_context.RebuildScene();
 }
 
-void FSM::StartState::Update(GameController& _context)
+void FSM::StartState::Update(GameController&)
 {
 }
 
-void FSM::StartState::OnExit(GameController& _context)
+void FSM::StartState::OnExit(GameController&)
 {
 }

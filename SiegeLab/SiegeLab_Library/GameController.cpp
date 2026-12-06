@@ -1,10 +1,20 @@
 #include "pch.h"
 #include "GameController.h"
+#include "PillarBlock.h"
+#include "CubeBlock.h"
 
 FSM::GameController::GameController()
     : m_state_machine(m_start_state, m_playing_state,
         m_game_over_state)
 {
+    m_ground.direction = cyclone::Vector3(0, 1, 0);
+    m_ground.offset = 0;
+}
+
+FSM::GameController::~GameController()
+{
+    m_scene_objects.clear(m_physics_world);
+    m_physics_world.Clear();
 }
 
 void FSM::GameController::Start()
@@ -19,6 +29,33 @@ void FSM::GameController::Update()
 
 void FSM::GameController::UpdatePlaying()
 {
+    m_physics_world.Step(kFixedStep);
+    m_scene_objects.flushRemovals(m_physics_world);
+}
+
+void FSM::GameController::RebuildScene()
+{
+    m_physics_world.ResetCollisionHistory();
+    m_scene_objects.clear(m_physics_world);
+    m_physics_world.Clear();
+
+    m_scene_objects.createEntity<PillarBlock>();
+    m_scene_objects.createEntity<CubeBlock>();
+
+    m_physics_world.RegisterPlane(m_ground);
+    m_scene_objects.registerAll(m_physics_world);
+
+    m_remaining_rounds = 3;
+    m_remaining_cages = 1;
+    m_score = 0;
+    m_rest_time = 0.0;
+    m_settling_time = 0.0;
+    m_game_over_state.SetResult(GameResult::kLose);
+}
+
+void FSM::GameController::DrawScene() const
+{
+    m_scene_objects.drawAll();
 }
 
 void FSM::GameController::HandleEnter()
@@ -26,6 +63,14 @@ void FSM::GameController::HandleEnter()
     if (GetCurrentState() == GameState::kStart)
     {
         m_state_machine.ChangeState(GameState::kPlaying, *this);
+    }
+}
+
+void FSM::GameController::HandleRestart()
+{
+    if (GetCurrentState() != GameState::kStart)
+    {
+        m_state_machine.ChangeState(GameState::kStart, *this);
     }
 }
 
@@ -41,7 +86,8 @@ FSM::GameResult FSM::GameController::GetResult() const
 
 void FSM::GameController::OnCageDestroyed()
 {
-    if (GetCurrentState() != GameState::kPlaying)
+    if (GetCurrentState() != GameState::kPlaying ||
+        m_remaining_cages == 0)
     {
         return;
     }
@@ -82,7 +128,7 @@ void FSM::GameController::UpdateSettling(
     m_settling_time += _dt;
     m_rest_time = _bodies_settled ? m_rest_time + _dt : 0.0;
 
-    if (m_rest_time >= kMinRestTime ||
+    if (m_rest_time >= kMinRestTime - 1e-9 ||
         m_settling_time >= kMaxSettlingTime - 1e-9)
     {
         m_game_over_state.SetResult(GameResult::kLose);
@@ -104,16 +150,4 @@ void FSM::GameController::OnShotFired()
     }
 
     --m_remaining_rounds;
-}
-
-void FSM::GameController::HandleRestart()
-{
-    m_remaining_rounds = 3;
-    m_remaining_cages = 1;
-    m_score = 0;
-
-    m_rest_time = 0.0;
-    m_settling_time = 0.0;
-
-    m_state_machine.ChangeState(GameState::kStart, *this);
 }
